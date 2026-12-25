@@ -1,0 +1,57 @@
+{
+  "network": "stellar:testnet",
+  "horizon": "https://horizon-testnet.stellar.org",
+  "note": "test money only, no USD value; throwaway accounts",
+  "payer": "GCV2ISPASP4ZYXWEXGF5GMY62G2KN3NET52ZVXAJRCI3AI6BE3XZ3WNN",
+  "payee": "GAWLW4F3N45AUNFT326FXDESEDOQD4UY4VXXIJ4IKRJJAUBBHLAD5BYJ",
+  "amountXlm": "3",
+  "risk": {
+    "score": 0,
+    "decision": "allow",
+    "reasons": [],
+    "holdSeconds": 60
+  },
+  "lockedAt": 1798063913,
+  "releaseAt": 1798063973,
+  "expiry": 1798064213,
+  "lockTxHash": "e3929f0f78f378a46576143194b2806e53920d19c97abdc26c12fd27ee87db5f",
+  "ledger": 6408052,
+  "claimableBalanceId": "000000004627776e0a22e5f8f4940cd1b7be838cd9ebb148796088a1fa0b52516083f8c4",
+  "claimants": [
+    {
+      "destination": "GAWLW4F3N45AUNFT326FXDESEDOQD4UY4VXXIJ4IKRJJAUBBHLAD5BYJ",
+      "predicate": {
+        "and": [
+          {
+            "not": {
+              "abs_before": "2026-12-23T22:12:53Z",
+              "abs_before_epoch": "1798063973"
+            }
+          },
+          {
+            "abs_before": "2026-12-23T22:16:53Z",
+            "abs_before_epoch": "1798064213"
+          }
+        ]
+      }
+    },
+    {
+      "destination": "GCV2ISPASP4ZYXWEXGF5GMY62G2KN3NET52ZVXAJRCI3AI6BE3XZ3WNN",
+      "predicate": {
+        "not": {
+          "abs_before": "2026-12-23T22:16:53Z",
+          "abs_before_epoch": "1798064213"
+        }
+      }
+    }
+  ],
+  "explorer": "https://stellar.expert/explorer/testnet/tx/e3929f0f78f378a46576143194b2806e53920d19c97abdc26c12fd27ee87db5f",
+  "verifiedAt": "2026-12-23T22:11:59.066Z",
+  "settlement": {
+    "kind": "refund",
+    "txHash": "05184574f76f668b9d0d666b045a2bd5cb03b43ce84f9d5c8481940c553bc32c",
+    "ledger": 6408112,
+    "at": "2026-12-23T22:16:58.931Z",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/05184574f76f668b9d0d666b045a2bd5cb03b43ce84f9d5c8481940c553bc32c"
+  }
+}

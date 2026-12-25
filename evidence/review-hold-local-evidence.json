@@ -1,0 +1,190 @@
+{
+  "kind": "local-review-hold-evidence",
+  "note": "Offline deterministic evidence for the review/long-hold path. No network, keys, or funds; predicates below are exactly what scripts/testnet-escrow.mjs would encode on-chain. On-chain evidence for the allow path is in evidence/testnet-evidence.json.",
+  "scenario": {
+    "request": {
+      "payer": "GBUULIQXFJEOQFPPU756HWXBQWN72QJU7GJGMBFXW3EV3A7G5NXDTPAT",
+      "payee": "GAWLW4F3N45AUNFT326FXDESEDOQD4UY4VXXIJ4IKRJJAUBBHLAD5BYJ",
+      "amountXlm": "2500",
+      "memo": "",
+      "nonce": "review-evidence-1",
+      "expirySeconds": 604800
+    },
+    "history": {
+      "priorAmountsXlm": [
+        "20",
+        "30",
+        "25"
+      ]
+    }
+  },
+  "risk": {
+    "score": 75,
+    "decision": "review",
+    "reasons": [
+      {
+        "points": 25,
+        "code": "large-amount",
+        "detail": "2500 XLM is a large single payment"
+      },
+      {
+        "points": 25,
+        "code": "amount-anomaly",
+        "detail": "amount is more than 10x the payer's median prior payment"
+      },
+      {
+        "points": 20,
+        "code": "new-counterparty",
+        "detail": "payee has never been paid by this payer before"
+      },
+      {
+        "points": 5,
+        "code": "missing-memo",
+        "detail": "no meaningful memo: disputes will have nothing to reference"
+      }
+    ],
+    "holdSeconds": 3600
+  },
+  "escrow": {
+    "id": "e12e1dd5ca46cb3790b853b9c63cf59e",
+    "payer": "GBUULIQXFJEOQFPPU756HWXBQWN72QJU7GJGMBFXW3EV3A7G5NXDTPAT",
+    "payee": "GAWLW4F3N45AUNFT326FXDESEDOQD4UY4VXXIJ4IKRJJAUBBHLAD5BYJ",
+    "amountXlm": "2500",
+    "amountStroops": "25000000000",
+    "lockedAt": 1800000000,
+    "releaseAt": 1800003600,
+    "expiry": 1800604800,
+    "holdSeconds": 3600,
+    "predicates": {
+      "payee": {
+        "and": [
+          {
+            "absAfter": 1800003600
+          },
+          {
+            "not": {
+              "absAfter": 1800604800
+            }
+          }
+        ]
+      },
+      "payerRefund": {
+        "absAfter": 1800604800
+      }
+    },
+    "onChainEncoding": {
+      "payee": "and(not(absBefore(releaseAt)), absBefore(expiry))",
+      "payerRefund": "not(absBefore(expiry))"
+    }
+  },
+  "timeline": [
+    {
+      "label": "at lock",
+      "at": 1800000000,
+      "state": "locked",
+      "payee": {
+        "allowed": false,
+        "state": "locked",
+        "reason": "review window has not passed"
+      },
+      "payer": {
+        "allowed": false,
+        "state": "locked",
+        "reason": "refund opens only at expiry if the payee has not claimed"
+      }
+    },
+    {
+      "label": "one second before release",
+      "at": 1800003599,
+      "state": "locked",
+      "payee": {
+        "allowed": false,
+        "state": "locked",
+        "reason": "review window has not passed"
+      },
+      "payer": {
+        "allowed": false,
+        "state": "locked",
+        "reason": "refund opens only at expiry if the payee has not claimed"
+      }
+    },
+    {
+      "label": "at release (hold over)",
+      "at": 1800003600,
+      "state": "claimable",
+      "payee": {
+        "allowed": true,
+        "state": "claimable",
+        "kind": "claim"
+      },
+      "payer": {
+        "allowed": false,
+        "state": "claimable",
+        "reason": "refund opens only at expiry if the payee has not claimed"
+      }
+    },
+    {
+      "label": "one second before expiry",
+      "at": 1800604799,
+      "state": "claimable",
+      "payee": {
+        "allowed": true,
+        "state": "claimable",
+        "kind": "claim"
+      },
+      "payer": {
+        "allowed": false,
+        "state": "claimable",
+        "reason": "refund opens only at expiry if the payee has not claimed"
+      }
+    },
+    {
+      "label": "at expiry (refund opens)",
+      "at": 1800604800,
+      "state": "refundable",
+      "payee": {
+        "allowed": false,
+        "state": "refundable",
+        "reason": "claim window has expired; refund path is open"
+      },
+      "payer": {
+        "allowed": true,
+        "state": "refundable",
+        "kind": "refund"
+      }
+    }
+  ],
+  "branches": {
+    "claimAfterHold": [
+      {
+        "type": "locked",
+        "id": "e12e1dd5ca46cb3790b853b9c63cf59e",
+        "at": 1800000000,
+        "amountXlm": "2500",
+        "riskScore": 75
+      },
+      {
+        "type": "claim",
+        "id": "e12e1dd5ca46cb3790b853b9c63cf59e",
+        "at": 1800003600,
+        "txHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ],
+    "refundAtExpiry": [
+      {
+        "type": "locked",
+        "id": "e12e1dd5ca46cb3790b853b9c63cf59e",
+        "at": 1800000000,
+        "amountXlm": "2500",
+        "riskScore": 75
+      },
+      {
+        "type": "refund",
+        "id": "e12e1dd5ca46cb3790b853b9c63cf59e",
+        "at": 1800604800,
+        "txHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    ],
+    "doubleSettlement": "refused in both branches (asserted)"
+  }
+}
