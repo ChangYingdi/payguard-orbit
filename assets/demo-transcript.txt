@@ -1,0 +1,97 @@
+$ npm run demo
+
+> payguard-orbit@0.1.0 demo
+> node scripts/demo.mjs
+
+1) Small payment to a known payee:
+   {
+  score: 0,
+  decision: 'allow',
+  reasons: [],
+  holdSeconds: 60,
+  amountStroops: '250000000'
+}
+2) Large first payment to a stranger, no memo (expect review + long hold):
+   {
+  score: 75,
+  decision: 'review',
+  reasons: [
+    {
+      points: 25,
+      code: 'large-amount',
+      detail: '2500 XLM is a large single payment'
+    },
+    {
+      points: 25,
+      code: 'amount-anomaly',
+      detail: "amount is more than 10x the payer's median prior payment"
+    },
+    {
+      points: 20,
+      code: 'new-counterparty',
+      detail: 'payee has never been paid by this payer before'
+    },
+    {
+      points: 5,
+      code: 'missing-memo',
+      detail: 'no meaningful memo: disputes will have nothing to reference'
+    }
+  ],
+  holdSeconds: 3600,
+  amountStroops: '25000000000'
+}
+3) Self-payment (expect block):
+   {
+  score: 100,
+  decision: 'block',
+  reasons: [
+    {
+      points: 100,
+      code: 'self-payment',
+      detail: 'payer and payee are the same account'
+    }
+  ],
+  holdSeconds: 0,
+  amountStroops: '100000000'
+}
+4) Escrow locked: {
+  id: 'fdfa7aef16fb235e99673b35eebfda84',
+  amountXlm: '2500',
+  releaseAt: 1800003600,
+  expiry: 1800604800,
+  predicates: { payee: { and: [Array] }, payerRefund: { absAfter: 1800604800 } }
+}
+   at lock: state=locked payee={"allowed":false,"state":"locked","reason":"review window has not passed"} payer={"allowed":false,"state":"locked","reason":"refund opens only at expiry if the payee has not claimed"}
+   after hold: state=claimable payee={"allowed":true,"state":"claimable","kind":"claim"} payer={"allowed":false,"state":"claimable","reason":"refund opens only at expiry if the payee has not claimed"}
+   at expiry: state=refundable payee={"allowed":false,"state":"refundable","reason":"claim window has expired; refund path is open"} payer={"allowed":true,"state":"refundable","kind":"refund"}
+5) Payee never claimed -> payer refund recorded: [
+  {
+    type: 'locked',
+    id: 'fdfa7aef16fb235e99673b35eebfda84',
+    at: 1800000000,
+    amountXlm: '2500',
+    riskScore: 75
+  },
+  {
+    type: 'refund',
+    id: 'fdfa7aef16fb235e99673b35eebfda84',
+    at: 1800604800,
+    txHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  }
+]
+6) Double-settlement correctly refused: settlement refused: already refunded (state=refunded)
+
+$ npm run review-evidence
+
+> payguard-orbit@0.1.0 review-evidence
+> node scripts/review-evidence.mjs
+
+review path: score=75 decision=review hold=3600s reasons=large-amount+25,amount-anomaly+25,new-counterparty+20,missing-memo+5
+wrote evidence/review-hold-local-evidence.json (escrow e12e1dd5ca46cb3790b853b9c63cf59e)
+
+$ npm run verify:local
+
+> payguard-orbit@0.1.0 verify:local
+> node scripts/review-evidence.mjs --check
+
+OK: review-hold local evidence matches re-derivation (score 75, review, hold 3600s)
