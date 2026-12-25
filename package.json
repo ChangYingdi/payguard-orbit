@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "description": "Risk-gated escrow and refunds on Stellar: Payguard-style pre-payment risk scoring, claimable-balance escrow with a payee claim window and a payer reclaim path if unclaimed",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "stellar",
+    "escrow",
+    "claimable-balance",
+    "risk",
+    "refund",
+    "payments"
+  ],
+  "license": "MIT",
+  "name": "payguard-orbit",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "test": "node --test",
+    "testnet": "node scripts/testnet-escrow.mjs",
+    "verify": "node scripts/verify-escrow.mjs",
+    "review-evidence": "node scripts/review-evidence.mjs",
+    "verify:local": "node scripts/review-evidence.mjs --check"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
