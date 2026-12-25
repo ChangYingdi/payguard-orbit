@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" font-family="system-ui,sans-serif">
+  <rect width="920" height="300" fill="#f7f9fb"/>
+  <text x="30" y="38" font-size="20" font-weight="700" fill="#14202e">Payguard Orbit — risk-gated escrow on Stellar</text>
+  <g font-size="13" fill="#14202e">
+    <rect x="30" y="70" width="180" height="90" rx="10" fill="#fff" stroke="#b9c9d8"/>
+    <text x="45" y="95" font-weight="700">1 · Risk gate</text>
+    <text x="45" y="115">src/risk.js</text>
+    <text x="45" y="133">score + named reasons</text>
+    <text x="45" y="151">allow / review / block</text>
+    <rect x="260" y="70" width="180" height="90" rx="10" fill="#fff" stroke="#b9c9d8"/>
+    <text x="275" y="95" font-weight="700">2 · Escrow plan</text>
+    <text x="275" y="115">src/escrow.js</text>
+    <text x="275" y="133">risk sets hold:</text>
+    <text x="275" y="151">allow 60s · review 1h</text>
+    <rect x="490" y="70" width="200" height="90" rx="10" fill="#fff" stroke="#b9c9d8"/>
+    <text x="505" y="95" font-weight="700">3 · Claimable balance</text>
+    <text x="505" y="115">Stellar network enforces</text>
+    <text x="505" y="133">payee [releaseAt, expiry)</text>
+    <text x="505" y="151">payer refund from expiry</text>
+    <rect x="740" y="70" width="150" height="90" rx="10" fill="#fff" stroke="#b9c9d8"/>
+    <text x="755" y="95" font-weight="700">4 · Ledger</text>
+    <text x="755" y="115">single settlement</text>
+    <text x="755" y="133">JSON snapshot,</text>
+    <text x="755" y="151">replay-validated</text>
+    <path d="M210 115 H260 M440 115 H490 M690 115 H740" stroke="#0b5cad" stroke-width="2" marker-end="url(#a)"/>
+    <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 Z" fill="#0b5cad"/></marker></defs>
+    <rect x="30" y="200" width="860" height="34" rx="8" fill="#fff" stroke="#d8e2ec"/>
+    <text x="45" y="222">Timeline:  lock ── hold (nobody claims) ── releaseAt ── payee claim window ── expiry ── payer refund · first claim consumes the balance</text>
+    <text x="30" y="268" fill="#5a7186">Blocked payments never reach transaction construction. Amounts are integer stroops end to end (src/money.js).</text>
+  </g>
+</svg>
