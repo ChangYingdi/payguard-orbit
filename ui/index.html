@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payguard Orbit — risk-gated escrow on Stellar</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:760px;padding:0 1rem;color:#14202e;background:#f7f9fb}
+  h1{font-size:1.5rem} .card{background:#fff;border:1px solid #d8e2ec;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}
+  label{display:block;margin:.6rem 0 .2rem;font-size:.9rem;color:#44586c}
+  input,select{width:100%;padding:.5rem;border:1px solid #b9c9d8;border-radius:8px;box-sizing:border-box}
+  button{margin-top:1rem;padding:.6rem 1.2rem;border:0;border-radius:8px;background:#0b5cad;color:#fff;cursor:pointer}
+  .badge{display:inline-block;padding:.15rem .6rem;border-radius:99px;color:#fff;font-weight:600}
+  .allow{background:#1a7f4b}.review{background:#b7791f}.block{background:#b42318}
+  .bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:.5rem 0;font-size:.75rem;color:#fff}
+  .bar div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
+  .hold{background:#b7791f}.claim{background:#1a7f4b}.refund{background:#0b5cad}
+  li{margin:.25rem 0} code{background:#eef3f8;padding:.1rem .3rem;border-radius:4px}
+  .muted{color:#5a7186;font-size:.88rem}
+</style>
+</head>
+<body>
+<h1>Payguard Orbit</h1>
+<p>Score the payment before you send it. Risk sets the escrow hold; a Stellar
+claimable balance enforces the claim window and the refund path.
+<span class="muted">Offline demo of <code>src/risk.js</code> thresholds — no keys, no network.</span></p>
+
+<div class="card">
+  <label>Amount (XLM) <input id="amount" type="number" value="2500" min="0" step="any"></label>
+  <label>Counterparty
+    <select id="known"><option value="new">New — never paid before</option>
+    <option value="known">Known payee</option></select></label>
+  <label>Your typical payment (median, XLM) <input id="median" type="number" value="25" min="0" step="any"></label>
+  <label>Memo <input id="memo" type="text" placeholder="(empty)"></label>
+  <label>Payments in the last hour <input id="velocity" type="number" value="0" min="0"></label>
+  <label>Refunds claimed in the last 30 days <input id="refunds" type="number" value="0" min="0"></label>
+  <button id="go">Assess payment</button>
+</div>
+
+<div class="card" id="out" hidden>
+  <p>Decision: <span class="badge" id="decision"></span>
+     score <strong id="score"></strong>/100 · hold <strong id="hold"></strong></p>
+  <ul id="reasons"></ul>
+  <div class="bar" id="timeline"></div>
+  <p class="muted" id="predicates"></p>
+</div>
+
+<script>
+// Mirrors src/risk.js scoring (amount band, median anomaly, new counterparty,
+// velocity, refund frequency, missing memo) and HOLD_SECONDS. Address/self-
+// payment hard blocks need real addresses, so they are library-only. The
+// library is the source of truth; this page is a visual front-end.
+const $ = (id) => document.getElementById(id);
+$("go").onclick = () => {
+  const amountRaw = $("amount").value.trim();
+  const medianRaw = $("median").value.trim();
+  const counter = (id) => { const n = Number($(id).value);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+  const velocity = counter("velocity"), refunds = counter("refunds");
+  // Mirror src/money.js exactly in BigInt stroops (floats would let an
+  // amount 1 stroop over the int64 cap, or a band edge, slip through):
+  // decimal string, max 7 decimals, >0, <= 9223372036854775807 stroops.
+  const toStroops = (s) => s.length <= 32 && /^\d+(\.\d{1,7})?$/.test(s)
+    ? BigInt(s.split(".")[0]) * 10000000n +
+      BigInt((s.split(".")[1] ?? "").padEnd(7, "0")) : null;
+  const stroops = toStroops(amountRaw), medianStroops = toStroops(medianRaw);
+  const amountValid = stroops !== null && stroops > 0n &&
+    stroops <= 9223372036854775807n;
+  let score = 0; const reasons = [];
+  const add = (p, text) => { score += p; reasons.push(`+${p} ${text}`); };
+  if (!amountValid) add(100, "invalid-amount");
+  else if (stroops >= 10000n * 10000000n) add(40, "very-large-amount");
+  else if (stroops >= 1000n * 10000000n) add(25, "large-amount");
+  else if (stroops >= 100n * 10000000n) add(10, "elevated-amount");
+  // Mirror the library: an unparseable/over-cap prior amount is dropped,
+  // not used as a median.
+  const medianValid = medianStroops !== null && medianStroops > 0n &&
+    medianStroops <= 9223372036854775807n;
+  if (amountValid && medianValid && stroops > medianStroops * 10n) add(25, "amount-anomaly (>10x median)");
+  else if (amountValid && medianValid && stroops > medianStroops * 3n) add(10, "amount-above-typical (>3x median)");
+  if ($("known").value === "new") add(20, "new-counterparty");
+  if (velocity >= 20) add(30, "velocity-burst");
+  else if (velocity >= 10) add(15, "velocity-elevated");
+  if (refunds >= 5) add(15, "frequent-refunds");
+  if ($("memo").value.trim().length < 4) add(5, "missing-memo");
+  score = Math.min(score, 100);
+  const decision = score >= 85 ? "block" : score >= 35 ? "review" : "allow";
+  const hold = { allow: 60, review: 3600, block: 0 }[decision];
+  $("out").hidden = false;
+  $("decision").textContent = decision; $("decision").className = "badge " + decision;
+  $("score").textContent = score;
+  $("hold").textContent = decision === "block" ? "— (never reaches escrow)"
+    : hold === 60 ? "60 seconds" : "1 hour";
+  $("reasons").innerHTML = reasons.length
+    ? reasons.map((r) => `<li>${r}</li>`).join("") : "<li>no risk signals</li>";
+  // Timeline proportions are illustrative (log-ish), labels carry real times.
+  $("timeline").innerHTML = decision === "block" ? "" :
+    `<div class="hold" style="flex:${decision === "review" ? 3 : 1}">hold ${hold === 60 ? "60s" : "1h"} — nobody can claim</div>
+     <div class="claim" style="flex:4">payee claim window [releaseAt, expiry)</div>
+     <div class="refund" style="flex:2">payer refund from expiry</div>`;
+  $("predicates").textContent = decision === "block" ? "" :
+    "On-chain: payee and(not(absBefore(releaseAt)), absBefore(expiry)); " +
+    "payer not(absBefore(expiry)) — one claimable balance, first claim wins.";
+};
+$("go").click(); // show the review scenario on load
+</script>
+</body>
+</html>
